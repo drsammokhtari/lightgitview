@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.6.1 · 2026-12-15
+- **Fixed: Commit failed with "The following paths are ignored by one of your .gitignore files" after ignoring a folder or file git already tracked.** Commit rebuilt the index from the last commit, which undid the "stop tracking", then ran `git add` on the now-ignored files, which git refuses. Commit now stages those files' removal with `git rm --cached` (they stay on disk), and ticked untracked files that a .gitignore now covers are left out instead of failing the commit.
+
 ## v1.6.0 · 2026-12-15
 - **Add a folder to .gitignore from the Files sidebar:** right-click any folder in the file tree and choose **Add <folder>/ to .gitignore**. The app adds `/<folder>/` to the repo's .gitignore and the folder leaves the tree. If git already tracks files inside, the app says how many and asks first; on a yes they are taken out of git's index (they stay on disk) and you commit the removal.
 

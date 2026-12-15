@@ -19,6 +19,7 @@ echo "$out" | grep -q 'remotes me/app me/app me/app nil nil' || { echo "FAIL rem
 echo "$out" | grep -q 'clone err=none listed=true inWorkspace=true duplicate=true failedLeftover=false folder=app short=true url=false' || { echo "FAIL clone"; exit 1; }
 echo "$out" | grep -q 'tree top=docs/,src/,README.md src=a/,b.py' || { echo "FAIL tree"; exit 1; }
 echo "$out" | grep -q 'repotree .*src' || { echo "FAIL repo tree"; exit 1; }
+echo "$out" | grep -q 'ignorecommit banner=ok files=.gitignore,pkg/a.py onDisk=true clean=true' || { echo "FAIL ignore then commit"; exit 1; }
 echo "$out" | grep -q 'treeignore before=true after=false buildTracked=0 srcTracked>0=true listed=true' || { echo "FAIL tree ignore"; exit 1; }
 echo "$out" | grep -q 'edit read=true why=none missing=true save=ok added=12->13' || { echo "FAIL edit"; exit 1; }
 echo "$out" | grep -q 'branches protected=true unmerged=1 safeRefused=true force=ok local=ok remote=ok gone=true' || { echo "FAIL branch delete"; exit 1; }

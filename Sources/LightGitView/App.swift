@@ -118,6 +118,22 @@ struct LightGitViewApp: App {
                     await s.loadTree(alpha)
                     let after = (s.trees[alpha.id] ?? []).contains { $0.name == "build" }
                     let gi = (try? String(contentsOfFile: alpha.url.path + "/.gitignore", encoding: .utf8)) ?? ""
+                    // Ignore a folder git tracks (stop tracking), then commit: the removal must be committed, not refused by git add.
+                    let ip = NSTemporaryDirectory() + "ignore-commit-\(Int.random(in: 1000...9999))"
+                    try? FileManager.default.createDirectory(atPath: ip + "/pkg/__pycache__", withIntermediateDirectories: true)
+                    try? "a\n".write(toFile: ip + "/pkg/a.py", atomically: true, encoding: .utf8)
+                    try? "b\n".write(toFile: ip + "/pkg/__pycache__/a.pyc", atomically: true, encoding: .utf8)
+                    let ir = Repo(url: URL(fileURLWithPath: ip))
+                    let iid = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
+                    _ = await Git.run(["init", "-q"], in: ir.url); _ = await Git.run(["add", "-A"], in: ir.url)
+                    _ = await Git.run(iid + ["commit", "-q", "-m", "init"], in: ir.url)
+                    _ = await Git.run(["config", "user.name", "T"], in: ir.url); _ = await Git.run(["config", "user.email", "t@example.com"], in: ir.url)
+                    await s.ignore(ir, patterns: ["/pkg/__pycache__/"], untrack: ["pkg/__pycache__"])
+                    s.ticked[ir.id] = Set((s.statuses[ir.id]?.changes ?? []).map(\.path)); s.messages[ir.id] = "ignore pycache"
+                    await s.commit(ir)
+                    let left = await Git.run(["ls-files"], in: ir.url).out.split(separator: "\n").joined(separator: ",")
+                    print("ignorecommit banner=\(s.banner?.isError == true ? "error" : "ok") files=\(left) onDisk=\(FileManager.default.fileExists(atPath: ip + "/pkg/__pycache__/a.pyc")) clean=\(s.statuses[ir.id]?.changes.isEmpty ?? false)")
+                    try? FileManager.default.removeItem(atPath: ip)
                     print("treeignore before=\(before) after=\(after) buildTracked=\(buildTracked) srcTracked>0=\(srcTracked > 0) listed=\(gi.contains("/build/"))")
                 }
                 if let alpha = s.allRepos.first(where: { $0.name == "alpha-api" }) {

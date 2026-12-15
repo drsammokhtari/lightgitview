@@ -334,13 +334,34 @@ final class Store: ObservableObject {
         let paths = Array(ticked[repo.id] ?? []).sorted()
         guard !msg.isEmpty, !paths.isEmpty else { return }
         busy = true; defer { busy = false }
+        // A file taken out of the index by "Ignore and stop tracking" is still on disk and now ignored, so `git add` refuses it
+        // (and the reset below would undo the untrack). Its removal is staged again with `git rm --cached` instead.
+        let byPath = Dictionary((statuses[repo.id]?.changes ?? []).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+        let untrack = paths.filter { p in
+            byPath[p]?.x == "D" && FileManager.default.fileExists(atPath: repo.url.appendingPathComponent(p).path)
+        }
+        var toAdd = paths.filter { !untrack.contains($0) }
         _ = await Git.run(["reset", "-q"], in: repo.url)
-        let add = await Git.run(["add", "-A", "--"] + paths, in: repo.url)
-        guard add.ok else { setError(add.text); return }
+        // Untracked paths that a .gitignore now covers (ticked before they were ignored) are left out rather than failing the commit.
+        if !toAdd.isEmpty {
+            let ig = await Git.run(["check-ignore", "-z", "--"] + toAdd, in: repo.url)
+            let ignored = Set(ig.out.split(separator: "\0").map(String.init))
+            toAdd.removeAll { ignored.contains($0) || ignored.contains(String($0.dropLast())) }
+        }
+        guard !toAdd.isEmpty || !untrack.isEmpty else { setError("Nothing to commit: the ticked files are all ignored now."); await reload(repo); return }
+        if !toAdd.isEmpty {
+            let add = await Git.run(["add", "-A", "--"] + toAdd, in: repo.url)
+            guard add.ok else { setError(add.text); return }
+        }
+        if !untrack.isEmpty {
+            let rm = await Git.run(["rm", "--cached", "-r", "-q", "--ignore-unmatch", "--"] + untrack, in: repo.url)
+            guard rm.ok else { setError(rm.text); return }
+        }
         let c = await Git.run(["commit", "-m", msg], in: repo.url)
         if c.ok {
             messages[repo.id] = ""
-            setInfo("Committed \(paths.count) file\(paths.count == 1 ? "" : "s").")
+            let n = toAdd.count + untrack.count
+            setInfo("Committed \(n) file\(n == 1 ? "" : "s").")
         } else { setError(c.text) }
         await reload(repo)
     }
