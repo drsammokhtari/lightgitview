@@ -569,6 +569,12 @@ final class Store: ObservableObject {
         }
     }
 
+    /// How many files under a folder git tracks. Ignoring the folder takes these out of the index, so the user is asked first.
+    func trackedCount(_ repo: Repo, folder: String) async -> Int {
+        let r = await Git.run(["ls-files", "--cached", "--", folder], in: repo.url)
+        return r.out.split(separator: "\n").count
+    }
+
     /// Moves a repo's folder to the Trash and forgets it everywhere. The remote copy is not touched.
     func deleteRepo(_ repo: Repo) async {
         busy = true; defer { busy = false }

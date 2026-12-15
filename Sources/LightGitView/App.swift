@@ -107,6 +107,18 @@ struct LightGitViewApp: App {
                 if let alpha = s.allRepos.first(where: { $0.name == "alpha-api" }) {
                     await s.loadTree(alpha)
                     print("repotree \((s.trees[alpha.id] ?? []).map { $0.name }.joined(separator: ","))")
+                    // Files tree: add a folder to .gitignore.
+                    try? FileManager.default.createDirectory(atPath: alpha.url.path + "/build", withIntermediateDirectories: true)
+                    try? "x\n".write(toFile: alpha.url.path + "/build/out.bin", atomically: true, encoding: .utf8)
+                    await s.loadTree(alpha)
+                    let before = (s.trees[alpha.id] ?? []).contains { $0.name == "build" }
+                    let buildTracked = await s.trackedCount(alpha, folder: "build")
+                    let srcTracked = await s.trackedCount(alpha, folder: "src")
+                    await s.ignore(alpha, patterns: ["/build/"])
+                    await s.loadTree(alpha)
+                    let after = (s.trees[alpha.id] ?? []).contains { $0.name == "build" }
+                    let gi = (try? String(contentsOfFile: alpha.url.path + "/.gitignore", encoding: .utf8)) ?? ""
+                    print("treeignore before=\(before) after=\(after) buildTracked=\(buildTracked) srcTracked>0=\(srcTracked > 0) listed=\(gi.contains("/build/"))")
                 }
                 if let alpha = s.allRepos.first(where: { $0.name == "alpha-api" }) {
                     let (t, why) = await s.fileForEditing(alpha, "src/api.py")

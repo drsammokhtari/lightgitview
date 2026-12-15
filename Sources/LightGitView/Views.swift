@@ -1317,5 +1317,18 @@ struct FileTreePane: View {
         Button("Copy path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(n.id, forType: .string) }
         Button("Copy full path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(u.path, forType: .string) }
         if c != nil { Divider(); Button("Show its changes") { store.focusRequest = nil; store.focusRequest = n.id } }
+        if n.isDir { Divider(); Button("Add \(n.name)/ to .gitignore") { askIgnoreFolder(n.id) } }
+    }
+
+    /// Adds `/folder/` to .gitignore. If git tracks files inside, they must leave the index too, which needs a yes.
+    func askIgnoreFolder(_ dir: String) {
+        Task {
+            let tracked = await store.trackedCount(repo, folder: dir)
+            if tracked > 0 && !confirm("Stop tracking \(tracked) file\(tracked == 1 ? "" : "s") in \(dir)/ and ignore the folder?",
+                                       "/\(dir)/ is added to .gitignore and the tracked files inside are taken out of git's index. They stay on your disk. Commit the removal to take them out of the repo.",
+                                       button: "Ignore and stop tracking") { return }
+            await store.ignore(repo, patterns: ["/" + dir + "/"], untrack: tracked > 0 ? [dir] : [])
+            await store.loadTree(repo)
+        }
     }
 }

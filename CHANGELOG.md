@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.6.0 · 2026-12-15
+- **Add a folder to .gitignore from the Files sidebar:** right-click any folder in the file tree and choose **Add <folder>/ to .gitignore**. The app adds `/<folder>/` to the repo's .gitignore and the folder leaves the tree. If git already tracks files inside, the app says how many and asks first; on a yes they are taken out of git's index (they stay on disk) and you commit the removal.
+
 ## v1.5.1 · 2026-11-28
 - **Fixed: the app froze on a repo with thousands of untracked files** (for example rendered video frames or an un-ignored node_modules). The changes list rebuilt its folder rows from every file on each redraw, and the file tree held up to 30,000 files. Now, when a repo has more than 1,000 untracked files, untracked folders are listed as one row each, with a **Show all N files** button above the list that lists every file. Folder rows in the changes list are now built in one pass instead of rescanning every change per folder. The file tree stops at 5,000 files.
 

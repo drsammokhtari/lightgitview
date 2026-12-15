@@ -26,7 +26,7 @@ sh scripts/make-sample.sh ~/sample-workspace   # real sample repos to try the ap
 | Keeping every panel current | `Store.reload` (status, then the panel and tree), `Store.revision`, `reloadOpenFile` in `Views.swift`; end every new action with `await reload(repo)` |
 | Deleting branches, closing pull requests from the panel | `Store.protectedNames`, `branchFacts`, `deleteLocalBranch`, `deleteRemoteBranch`, `askDeleteBranch`, `askClosePR` |
 | Editing a file (open, edit, save) | `Store.fileForEditing`, `Store.saveFile`, `openFile` and `saveEdit` in `Views.swift` |
-| File tree sidebar | `FileNode` and `TreeBuilder` in `Git.swift`, `Store.loadTree`, `FileTreePane` in `Views.swift` |
+| File tree sidebar | `FileNode` and `TreeBuilder` in `Git.swift`, `Store.loadTree`, `FileTreePane` in `Views.swift`; add a folder to .gitignore: `FileTreePane.askIgnoreFolder`, `Store.trackedCount` |
 | Sync a workspace (pull, push, tag risky repos) | `Store.syncRepos`, `Store.syncOne`, `SyncTag` in `Store.swift`; `SidebarRow` tag and the Sync buttons in `Views.swift`; `scripts/make-sync-sample.sh` builds the nine test cases |
 | Large repos (collapsing untracked folders, tree limit) | `Store.untrackedLimit`, `Store.treeLimit`, `Store.readStatus`, `Store.collapsedUntracked` |
 | Clone repo | `Store.cloneRepo`, `CloneSource` in `Git.swift`, `CloneSheet` in `Views.swift` |
